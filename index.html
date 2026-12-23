@@ -212,7 +212,10 @@
     <div class="preset-row" id="presetWrap" role="group" aria-label="빠른 지역 선택">
       <span class="preset-label">빠른 지역</span>
       <button class="preset-btn active" data-preset="seoul" type="button">📍 서울 이문동</button>
-      <button class="preset-btn" data-preset="hcmc" type="button">🇻🇳 베트남(호치민)</button>
+      <button class="preset-btn" data-preset="danang" type="button">🇻🇳 다낭</button>
+      <button class="preset-btn" data-preset="nhatrang" type="button">🇻🇳 나트랑</button>
+      <button class="preset-btn" data-preset="dalat" type="button">🇻🇳 달랏</button>
+      <button class="preset-btn" data-preset="hcmc" type="button">🇻🇳 호치민</button>
     </div>
   </div>
 
@@ -265,6 +268,9 @@ const API_BASE = "https://food-nearby-proxy.pkh70837083.workers.dev";
 // 빠른 지역 프리셋 (기본은 서울 이문동 — GPS 버튼을 누르면 현재 위치로 바뀝니다)
 const PRESETS = {
   seoul: { lat: 37.5960, lng: 127.0616, label: "서울 이문동 기준 · GPS 버튼을 누르면 현재 위치로 바뀝니다" },
+  danang: { lat: 16.0544, lng: 108.2022, label: "🇻🇳 베트남 다낭 기준 · 해외는 구글 지도 실제 별점으로 자동 전환됩니다" },
+  nhatrang: { lat: 12.2388, lng: 109.1967, label: "🇻🇳 베트남 나트랑 기준 · 해외는 구글 지도 실제 별점으로 자동 전환됩니다" },
+  dalat: { lat: 11.9404, lng: 108.4583, label: "🇻🇳 베트남 달랏 기준 · 해외는 구글 지도 실제 별점으로 자동 전환됩니다" },
   hcmc: { lat: 10.8231, lng: 106.6297, label: "🇻🇳 베트남 호치민 기준 · 해외는 구글 지도 실제 별점으로 자동 전환됩니다" },
 };
 // 한국 영역(작업 서버의 isKorea와 동일한 경계) — 화면 안내 문구 전환에만 사용합니다
