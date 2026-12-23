@@ -71,6 +71,14 @@
     background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
   }
   .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+  /* 빠른 지역 프리셋 (서울 이문동 / 베트남 호치민) */
+  .preset-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+  .preset-label { font-size: 11.5px; color: var(--muted); font-weight: 700; margin-right: 2px; }
+  .preset-btn {
+    min-height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .preset-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
 
   /* 카테고리 탭: 가로 스크롤, 터치 영역 44px 이상 */
   .tabs {
@@ -104,6 +112,7 @@
   .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .item-main { min-width: 0; }
   .side { flex: none; text-align: right; }
+  .side-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
   .rank {
     display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px;
     border-radius: 6px; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 800; margin-right: 6px; padding: 0 5px;
@@ -200,6 +209,11 @@
       <button class="chip" data-radius="2000" type="button">2km</button>
       <button class="chip" data-radius="4000" type="button">4km</button>
     </div>
+    <div class="preset-row" id="presetWrap" role="group" aria-label="빠른 지역 선택">
+      <span class="preset-label">빠른 지역</span>
+      <button class="preset-btn active" data-preset="seoul" type="button">📍 서울 이문동</button>
+      <button class="preset-btn" data-preset="hcmc" type="button">🇻🇳 베트남(호치민)</button>
+    </div>
   </div>
 
   <div class="tabs" id="catTabs" role="tablist" aria-label="음식 종류 선택">
@@ -219,7 +233,7 @@
     </div>
   </div>
 
-  <p class="notice">📊 <b>후기 배지</b>는 <b>네이버 블로그 언급량</b> 기준입니다 (체험단·협찬 글이 일부 포함될 수 있음) · <b>인기순</b> = 후기 많은 순 · <b>가까운순</b> = 위치에서 가까운 순</p>
+  <p class="notice" id="noticeText">📊 <b>후기 배지</b>는 <b>네이버 블로그 언급량</b> 기준입니다 (체험단·협찬 글이 일부 포함될 수 있음) · <b>인기순</b> = 후기 많은 순 · <b>가까운순</b> = 위치에서 가까운 순</p>
 
   <div id="list" class="list"></div>
 
@@ -241,12 +255,20 @@
     </div>
   </div>
 
-  <p class="foot">맛집 정보: 카카오 로컬 API · 후기 언급량: 네이버 블로그 검색 API<br>순위는 네이버 블로그 언급량 기준으로 실제 맛과 다를 수 있습니다</p>
+  <p class="foot">국내: 카카오 로컬 API · 후기 언급량: 네이버 블로그 검색 API<br>해외(한국 밖 GPS 자동 전환): Google Places API (New) 실제 별점·리뷰 기준<br>순위는 후기 지표 기준으로 실제 맛과 다를 수 있습니다</p>
 </div>
 
 <script>
 // Cloudflare Worker 배포 후 이 주소를 실제 worker.dev URL로 교체합니다.
 const API_BASE = "https://food-nearby-proxy.pkh70837083.workers.dev";
+
+// 빠른 지역 프리셋 (기본은 서울 이문동 — GPS 버튼을 누르면 현재 위치로 바뀝니다)
+const PRESETS = {
+  seoul: { lat: 37.5960, lng: 127.0616, label: "서울 이문동 기준 · GPS 버튼을 누르면 현재 위치로 바뀝니다" },
+  hcmc: { lat: 10.8231, lng: 106.6297, label: "🇻🇳 베트남 호치민 기준 · 해외는 구글 지도 실제 별점으로 자동 전환됩니다" },
+};
+// 한국 영역(작업 서버의 isKorea와 동일한 경계) — 화면 안내 문구 전환에만 사용합니다
+const KOREA_BOUNDS = { latMin: 33.0, latMax: 38.7, lngMin: 124.5, lngMax: 132.0 };
 
 let curLat = 37.5960;
 let curLng = 127.0616;
@@ -269,6 +291,29 @@ const countText = document.getElementById("countText");
 const listEl = document.getElementById("list");
 const gpsBtn = document.getElementById("gpsBtn");
 const radiusPill = document.getElementById("radiusPill");
+const noticeText = document.getElementById("noticeText");
+const presetBtns = document.querySelectorAll(".preset-btn");
+
+const NOTICE_DOMESTIC_HTML = noticeText.innerHTML;
+const NOTICE_GLOBAL_HTML =
+  "⭐ <b>별점·리뷰 배지</b>는 <b>구글 지도 실제 별점·리뷰 기준 (해외 자동 전환)</b>입니다 · <b>인기순</b> = 별점·리뷰 인기도 · <b>가까운순</b> = 위치에서 가까운 순";
+
+function updateNotice(isGlobal) {
+  if (!noticeText) return;
+  noticeText.innerHTML = isGlobal ? NOTICE_GLOBAL_HTML : NOTICE_DOMESTIC_HTML;
+}
+function isKoreaClient(lat, lng) {
+  const la = Number(lat);
+  const ln = Number(lng);
+  return (
+    Number.isFinite(la) &&
+    Number.isFinite(ln) &&
+    la >= KOREA_BOUNDS.latMin &&
+    la <= KOREA_BOUNDS.latMax &&
+    ln >= KOREA_BOUNDS.lngMin &&
+    ln <= KOREA_BOUNDS.lngMax
+  );
+}
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -358,7 +403,69 @@ function extTarget() {
   return isMobileUA() ? "" : ' target="_blank" rel="noopener"';
 }
 
+// ---- 해외(구글 Places API) 카드 ----
+function hasCoord(lat, lng) {
+  return lat != null && lng != null && !Number.isNaN(Number(lat)) && !Number.isNaN(Number(lng));
+}
+// 구글 지도 장소/리뷰 링크: google_maps_uri 우선, 없으면 좌표·상호 검색으로 대체
+function googleReviewUrl(it) {
+  if (it.google_maps_uri) return String(it.google_maps_uri);
+  if (hasCoord(it.lat, it.lng)) {
+    return `https://www.google.com/maps/search/?api=1&query=${Number(it.lat).toFixed(6)},${Number(it.lng).toFixed(6)}`;
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanPlaceName(it.name))}`;
+}
+// 구글 지도 길안내(운전): 공식 directions URL + dest 좌표
+function googleDirUrl(it) {
+  if (hasCoord(it.lat, it.lng)) {
+    return `https://www.google.com/maps/dir/?api=1&destination=${Number(it.lat).toFixed(6)},${Number(it.lng).toFixed(6)}&travelmode=driving`;
+  }
+  return googleReviewUrl(it);
+}
+// ★ 4.6 (1,280) 별점·리뷰 수 배지
+function googleRatingBadge(it) {
+  const r = Number(it.rating);
+  const c = Number(it.review_count) || 0;
+  if (it.rating != null && Number.isFinite(r) && r > 0) {
+    return `<span class="badge hot">★ ${r.toFixed(1)} (${c.toLocaleString("ko-KR")})</span>`;
+  }
+  return `<span class="badge muted">★ 리뷰 없음</span>`;
+}
+// 영업 중 / 영업 종료 (정보가 있을 때만)
+function openNowBadge(it) {
+  if (it.open_now === true) return `<span class="badge">영업 중</span>`;
+  if (it.open_now === false) return `<span class="badge muted">영업 종료</span>`;
+  return "";
+}
+
+function googleCardHtml(it, idx) {
+  const name = esc(it.name);
+  const catShort = esc(it.category_short || it.category || "음식점");
+  const addr = esc(it.address || "");
+  const phone = String(it.phone || "").trim();
+  const telDigits = phone.replace(/[^0-9+]/g, "");
+  const telLink = telDigits
+    ? `<a class="nav-link" href="tel:${telDigits}">📞 전화 ${esc(phone)}</a>`
+    : "";
+  return `<div class="item">
+    <div class="item-top">
+      <div class="item-main">
+        <div class="name"><span class="rank ${idx === 0 ? "best" : ""}">${idx + 1}</span>${name}</div>
+        <div class="meta">${catShort} · ${fmtDist(it.distance_m)}</div>
+        ${addr ? `<div class="meta addr">${addr}</div>` : ""}
+      </div>
+      <div class="side"><div class="side-badges">${googleRatingBadge(it)}${openNowBadge(it)}</div></div>
+    </div>
+    <div class="actions">
+      <a class="nav-link" href="${esc(googleDirUrl(it))}"${extTarget()}>구글맵 바로 길안내</a>
+      <a class="nav-link review" href="${esc(googleReviewUrl(it))}"${extTarget()}>구글 리뷰 보기</a>
+      ${telLink}
+    </div>
+  </div>`;
+}
+
 function cardHtml(it, idx) {
+  if (it && it.provider === "google") return googleCardHtml(it, idx);
   const name = esc(it.name);
   const catShort = esc(it.category_short || it.category_group || "음식점");
   const addr = esc(it.address || it.road_address || it.jibun_address || "");
@@ -398,8 +505,11 @@ async function runSearch() {
     listEl.innerHTML = `<div class="empty">Cloudflare 무료 서버 주소를 연결하면 실시간 주변 맛집 검색이 활성화됩니다.</div>`;
     return;
   }
-  countText.textContent = "주변 맛집 찾는 중...";
-  listEl.innerHTML = `<div class="empty">반경 ${fmtRadius(curRadius)} ${CAT_LABEL[curCat]} 후보를 찾고, 네이버 블로그 후기 수를 세고 있어요...</div>`;
+  const inKorea = isKoreaClient(curLat, curLng);
+  countText.textContent = inKorea ? "주변 맛집 찾는 중..." : "해외 주변 맛집(구글 지도) 찾는 중...";
+  listEl.innerHTML = inKorea
+    ? `<div class="empty">반경 ${fmtRadius(curRadius)} ${CAT_LABEL[curCat]} 후보를 찾고, 네이버 블로그 후기 수를 세고 있어요...</div>`
+    : `<div class="empty">반경 ${fmtRadius(curRadius)} ${CAT_LABEL[curCat]} 후보를 구글 지도에서 찾고, 별점·리뷰를 불러오고 있어요...</div>`;
   try {
     const qs = new URLSearchParams({
       lat: curLat.toFixed(6),
@@ -407,24 +517,30 @@ async function runSearch() {
       radius: String(curRadius),
       cat: curCat,
       sort: curSort,
+      region: "auto",
     });
     const res = await fetch(`${API_BASE}/api/search?${qs.toString()}`);
     const data = await res.json();
     if (mySeq !== reqSeq) return; // 더 최근 요청이 있으면 이전 응답은 무시
+    const dd = data || {};
+    const isGlobalErr = dd.region === "global";
     if (!res.ok || !data.ok) {
-      countText.textContent = "조회 오류";
+      if (dd.region) updateNotice(isGlobalErr);
+      countText.textContent = isGlobalErr ? "🌍 해외 검색 오류" : "조회 오류";
       listEl.innerHTML = `<div class="empty">${esc((data && data.error) || "일시적으로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}</div>`;
       return;
     }
     const items = data.items || [];
+    const isGlobal = data.region === "global" || items.some(function (it) { return it && it.provider === "google"; });
+    updateNotice(isGlobal);
     if (!items.length) {
       countText.textContent = "검색 결과 0곳";
       listEl.innerHTML = `<div class="empty">반경 ${fmtRadius(curRadius)} 이내에 ${CAT_LABEL[curCat]} 검색 결과가 없습니다.<br>반경을 넓히거나 다른 카테고리를 눌러 보세요.</div>`;
       return;
     }
-    const sortLabel = curSort === "distance" ? "가까운순" : "인기순(후기 많은 순)";
-    countText.textContent = `반경 ${fmtRadius(curRadius)} ${CAT_LABEL[curCat]} ${items.length}곳 · ${sortLabel}`;
-    const warn = data.naver_configured === false
+    const sortLabel = curSort === "distance" ? "가까운순" : (isGlobal ? "인기순(별점·리뷰 기준)" : "인기순(후기 많은 순)");
+    countText.textContent = `${isGlobal ? "🌍 해외(구글) " : ""}반경 ${fmtRadius(curRadius)} ${CAT_LABEL[curCat]} ${items.length}곳 · ${sortLabel}`;
+    const warn = !isGlobal && data.naver_configured === false
       ? `<div class="empty">네이버 검색 키가 아직 연결되지 않아 후기 순위 없이 가까운순으로 보여 드려요.</div>`
       : "";
     listEl.innerHTML = warn + items.map(cardHtml).join("");
@@ -471,6 +587,21 @@ document.querySelectorAll(".sort-btn").forEach(function (btn) {
   });
 });
 
+presetBtns.forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    const p = PRESETS[btn.dataset.preset];
+    if (!p) return;
+    curLat = p.lat;
+    curLng = p.lng;
+    presetBtns.forEach(function (b) {
+      b.classList.remove("active");
+    });
+    btn.classList.add("active");
+    locLabel.textContent = p.label;
+    runSearch();
+  });
+});
+
 gpsBtn.addEventListener("click", function () {
   if (!navigator.geolocation) {
     locLabel.textContent = "이 기기에서는 위치 정보를 지원하지 않습니다.";
@@ -481,6 +612,9 @@ gpsBtn.addEventListener("click", function () {
     function (pos) {
       curLat = pos.coords.latitude;
       curLng = pos.coords.longitude;
+      presetBtns.forEach(function (b) {
+        b.classList.remove("active");
+      });
       locLabel.textContent = `현재 GPS 위치 (${curLat.toFixed(4)}, ${curLng.toFixed(4)}) 기준 검색`;
       runSearch();
     },
