@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>태준선생 주변 맛집 | 내 위치 반경 점심·저녁·횟집·고깃집·호프·카페</title>
+<meta name="description" content="스마트폰 GPS 기준 내 위치 반경의 점심·저녁 식당, 횟집, 고깃집, 호프·술집, 카페를 네이버 블로그 후기 언급량 순으로 찾아 드립니다. 카카오맵·네이버지도 바로 길안내와 네이버 리뷰 보기 포함.">
+<meta property="og:title" content="태준선생 주변 맛집">
+<meta property="og:description" content="내 위치 반경 맛집·횟집·고깃집·호프집·카페를 네이버 블로그 후기 많은 순으로">
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --ink: #141c24;
+    --muted: #5f6c7b;
+    --line: #e2e7ee;
+    --navy: #142235;
+    --accent: #0c7c59;
+    --accent-bg: #e7f6f0;
+    --hot: #c2410c;
+    --hot-bg: #ffedd5;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f151d;
+      --surface: #18212c;
+      --ink: #eef2f6;
+      --muted: #9aa7b8;
+      --line: #283546;
+      --navy: #2a476b;
+      --accent: #34d399;
+      --accent-bg: #112d24;
+      --hot: #fdba74;
+      --hot-bg: #3b2208;
+      --warn: #fbbf24;
+      --warn-bg: #35270b;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    padding: 16px 14px calc(36px + env(safe-area-inset-bottom));
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .head, .links-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .head h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  .head p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .gps-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+  .gps-btn {
+    flex: 1 1 180px; min-height: 46px; border: 0; border-radius: 10px;
+    background: var(--navy); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; padding: 0 14px;
+  }
+  .radius-pill {
+    min-height: 46px; padding: 0 14px; border-radius: 10px; background: var(--bg);
+    border: 1px solid var(--line); display: flex; align-items: center; font-size: 13px; font-weight: 700;
+  }
+  .radius-row { display: flex; gap: 6px; margin-top: 8px; }
+  .chip {
+    flex: 1 1 0; min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  /* 카테고리 탭: 가로 스크롤, 터치 영역 44px 이상 */
+  .tabs {
+    display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 0 0 auto; min-height: 44px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent;
+    color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .tab.active { background: var(--navy); color: #fff; }
+
+  .controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 2px; flex-wrap: wrap; }
+  .count { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .sort-wrap { display: flex; gap: 6px; }
+  .sort-btn {
+    min-height: 36px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .sort-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .notice { font-size: 11.5px; color: var(--muted); line-height: 1.55; padding: 0 4px; word-break: keep-all; }
+  .notice b { color: var(--ink); font-weight: 700; }
+
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .item {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 15px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .item-main { min-width: 0; }
+  .side { flex: none; text-align: right; }
+  .rank {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px;
+    border-radius: 6px; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 800; margin-right: 6px; padding: 0 5px;
+  }
+  .rank.best { background: var(--accent-bg); color: var(--accent); }
+  .name { font-size: 15px; font-weight: 800; word-break: keep-all; }
+  .meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; word-break: keep-all; }
+  .meta.addr { font-size: 12px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-link {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 11px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    font-size: 12.5px; font-weight: 700; text-decoration: none; white-space: nowrap;
+  }
+  .nav-link.review { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
+  .badge {
+    display: inline-block; font-size: 11.5px; font-weight: 700; padding: 3px 8px;
+    border-radius: 6px; background: var(--accent-bg); color: var(--accent); white-space: nowrap;
+  }
+  .badge.hot { background: var(--hot-bg); color: var(--hot); }
+  .badge.soft { background: var(--bg); color: var(--muted); }
+  .badge.muted { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .empty {
+    background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius);
+    padding: 26px 16px; text-align: center; font-size: 14px; color: var(--muted); line-height: 1.6;
+  }
+  .links-card h2 { font-size: 14px; font-weight: 800; margin-bottom: 10px; }
+  .link-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 560px) { .link-row { grid-template-columns: repeat(4, 1fr); } }
+  .ext-btn {
+    display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-decoration: none;
+    font-size: 13px; font-weight: 700; text-align: center; padding: 0 8px;
+  }
+  .ext-btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .foot { font-size: 11.5px; color: var(--muted); text-align: center; margin-top: 2px; line-height: 1.6; }
+/* ---------- 🎧 태준선생 무료 오디오북 강조 버튼 ---------- */
+.audiobook-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 0;
+  padding: 15px 16px;
+  border-radius: var(--radius);
+  border: 1px solid #FFB3AD;
+  background: linear-gradient(135deg, #FF3B3B 0%, #E01A22 55%, #A50E16 100%);
+  color: #FFFFFF;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(224, 26, 34, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+.audiobook-cta:hover { filter: brightness(1.08); box-shadow: 0 12px 32px rgba(224, 26, 34, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.audiobook-cta:active { transform: scale(0.985); }
+.audiobook-cta:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
+.audiobook-cta .ab-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.audiobook-cta .ab-title { font-size: 1.08rem; font-weight: 800; line-height: 1.3; letter-spacing: -0.01em; word-break: keep-all; }
+.audiobook-cta .ab-emoji { margin-right: 2px; }
+.audiobook-cta .ab-sub { font-size: 0.82rem; font-weight: 600; color: rgba(255, 255, 255, 0.92); line-height: 1.35; word-break: keep-all; }
+.audiobook-cta .ab-play {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #D3161D;
+  font-size: 0.9rem;
+  padding-left: 2px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+@media (max-width: 420px) {
+  .audiobook-cta { padding: 13px 13px; gap: 10px; }
+  .audiobook-cta .ab-title { font-size: 0.98rem; }
+  .audiobook-cta .ab-play { width: 36px; height: 36px; font-size: 0.8rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>🍽️ 태준선생 주변 맛집</h1>
+    <p id="locLabel">서울 이문동 기준 · GPS 버튼을 누르면 현재 위치로 바뀝니다</p>
+    <div class="gps-row">
+      <button id="gpsBtn" class="gps-btn" type="button">내 위치(GPS)로 주변 맛집 찾기</button>
+      <div class="radius-pill" id="radiusPill">반경 1km</div>
+    </div>
+    <div class="radius-row" id="radiusWrap" role="group" aria-label="검색 반경 선택">
+      <button class="chip" data-radius="500" type="button">500m</button>
+      <button class="chip active" data-radius="1000" type="button">1km</button>
+      <button class="chip" data-radius="2000" type="button">2km</button>
+      <button class="chip" data-radius="4000" type="button">4km</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="catTabs" role="tablist" aria-label="음식 종류 선택">
+    <button class="tab active" data-cat="lunch" type="button" role="tab" aria-selected="true">점심식사</button>
+    <button class="tab" data-cat="dinner" type="button" role="tab" aria-selected="false">저녁식사</button>
+    <button class="tab" data-cat="sushi" type="button" role="tab" aria-selected="false">횟집</button>
+    <button class="tab" data-cat="meat" type="button" role="tab" aria-selected="false">고깃집</button>
+    <button class="tab" data-cat="pub" type="button" role="tab" aria-selected="false">호프·술집</button>
+    <button class="tab" data-cat="cafe" type="button" role="tab" aria-selected="false">카페</button>
+  </div>
+
+  <div class="controls">
+    <div id="countText" class="count">준비 중...</div>
+    <div id="sortWrap" class="sort-wrap" role="group" aria-label="정렬 방식">
+      <button class="sort-btn active" data-sort="popular" type="button">인기순</button>
+      <button class="sort-btn" data-sort="distance" type="button">가까운순</button>
+    </div>
+  </div>
+
+  <p class="notice">📊 <b>후기 배지</b>는 <b>네이버 블로그 언급량</b> 기준입니다 (체험단·협찬 글이 일부 포함될 수 있음) · <b>인기순</b> = 후기 많은 순 · <b>가까운순</b> = 위치에서 가까운 순</p>
+
+  <div id="list" class="list"></div>
+
+  <a class="audiobook-cta" href="https://www.youtube.com/playlist?list=PLMxLajcopkeo" target="_blank" rel="noopener" aria-label="태준선생 유튜브 무료 오디오북 듣기 — 매일 아침 7시, 출퇴근길 10분 무료 듣기 (유튜브 재생목록)">
+    <span class="ab-text">
+      <span class="ab-title"><span class="ab-emoji" aria-hidden="true">🎧</span> 태준선생 유튜브 무료 오디오북 듣기</span>
+      <span class="ab-sub">매일 아침 7시 · 출퇴근길 10분 무료 듣기</span>
+    </span>
+    <span class="ab-play" aria-hidden="true">▶</span>
+  </a>
+
+  <div class="links-card">
+    <h2>함께 보면 좋은 곳</h2>
+    <div class="link-row">
+      <a class="ext-btn primary" href="https://pkh70837083.github.io/fuel/" target="_blank" rel="noopener">⛽ 4km 최저가 주유·충전</a>
+      <a class="ext-btn" href="https://pkh70837083.github.io/naming/" target="_blank" rel="noopener">태준선생 성명학</a>
+      <a class="ext-btn" href="https://pkh70837083.github.io/fortune/" target="_blank" rel="noopener">2027 신년운세</a>
+      <a class="ext-btn" href="https://kmong.com/@태준선생" target="_blank" rel="noopener">크몽 전자책</a>
+    </div>
+  </div>
+
+  <p class="foot">맛집 정보: 카카오 로컬 API · 후기 언급량: 네이버 블로그 검색 API<br>순위는 네이버 블로그 언급량 기준으로 실제 맛과 다를 수 있습니다</p>
+</div>
+
+<script>
+// Cloudflare Worker 배포 후 이 주소를 실제 worker.dev URL로 교체합니다.
+const API_BASE = "https://food-nearby-proxy.pkh70837083.workers.dev";
+
+let curLat = 37.5960;
+let curLng = 127.0616;
+let curCat = "lunch";
+let curRadius = 1000;
+let curSort = "popular";
+let reqSeq = 0;
+
+const CAT_LABEL = {
+  lunch: "점심식사",
+  dinner: "저녁식사",
+  sushi: "횟집",
+  meat: "고깃집",
+  pub: "호프·술집",
+  cafe: "카페",
+};
+
+const locLabel = document.getElementById("locLabel");
+const countText = document.getElementById("countText");
+const listEl = document.getElementById("list");
+const gpsBtn = document.getElementById("gpsBtn");
+const radiusPill = document.getElementById("radiusPill");
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+function fmtDist(m) {
+  if (m == null || m === "") return "";
+  const n = Number(m);
+  if (!Number.isFinite(n)) return "";
+  return n >= 1000 ? (n / 1000).toFixed(1) + "km" : Math.round(n) + "m";
+}
+function fmtRadius(r) {
+  return r >= 1000 ? (r / 1000) + "km" : r + "m";
+}
+function cleanPlaceName(name) {
+  return String(name || "")
+    .replace(/[,/]/g, " ")
+    .replace(/㈜|\(주\)|주식회사/g, "")
+    .replace(/\s+/g, " ")
+    .trim() || String(name || "");
+}
+function isAndroidUA() {
+  return /Android/i.test(navigator.userAgent || "");
+}
+function isIOSUA() {
+  return /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+}
+function isMobileUA() {
+  return isAndroidUA() || isIOSUA();
+}
+// 검증 완료된 지도 링크(a166cd1/fdd2f3f) — 안드로이드 intent, iOS URL scheme, PC 웹 링크 순서로 처리
+function mapLinks(name, lat, lng) {
+  const clean = cleanPlaceName(name);
+  const q = encodeURIComponent(clean);
+  const hasCoord = lat != null && lng != null && !Number.isNaN(Number(lat)) && !Number.isNaN(Number(lng));
+  const dlat = hasCoord ? Number(lat).toFixed(6) : "";
+  const dlng = hasCoord ? Number(lng).toFixed(6) : "";
+  const hasStart = curLat != null && curLng != null && !Number.isNaN(Number(curLat)) && !Number.isNaN(Number(curLng));
+  const slat = hasStart ? Number(curLat).toFixed(6) : "";
+  const slng = hasStart ? Number(curLng).toFixed(6) : "";
+  const spParam = hasStart ? `sp=${slat},${slng}&` : "";
+  const spNaver = hasStart ? `slat=${slat}&slng=${slng}&sname=${encodeURIComponent("현위치")}&` : "";
+  const appName = "pkh70837083.github.io";
+
+  const kakaoWeb = hasCoord
+    ? `https://map.kakao.com/link/to/${q},${dlat},${dlng}`
+    : `https://map.kakao.com/link/search/${q}`;
+  const naverRouteWeb = hasCoord
+    ? `https://m.map.naver.com/route.nhn?menu=route&${hasStart ? `sname=${encodeURIComponent("현위치")}&sx=${slng}&sy=${slat}&` : ""}ename=${q}&ex=${dlng}&ey=${dlat}&pathType=0&showMap=true`
+    : `https://m.map.naver.com/search?query=${q}`;
+  const naverWeb = isMobileUA()
+    ? naverRouteWeb
+    : (hasCoord ? `https://map.naver.com/p/directions/-/${dlng},${dlat},${q},,,/-/car` : `https://map.naver.com/p/search/${q}`);
+
+  let kakao = kakaoWeb;
+  let naver = naverWeb;
+
+  if (hasCoord && isAndroidUA()) {
+    kakao = `intent://route?${spParam}ep=${dlat},${dlng}&by=car#Intent;scheme=kakaomap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=net.daum.android.map;S.browser_fallback_url=${encodeURIComponent(kakaoWeb)};end`;
+    naver = `intent://route/car?${spNaver}dlat=${dlat}&dlng=${dlng}&dname=${q}&appname=${appName}#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(naverRouteWeb)};end`;
+  } else if (hasCoord && isIOSUA()) {
+    kakao = `kakaomap://route?${spParam}ep=${dlat},${dlng}&by=car`;
+    naver = `nmap://route/car?${spNaver}dlat=${dlat}&dlng=${dlng}&dname=${q}&appname=${appName}`;
+  }
+
+  const tgt = isMobileUA() ? "" : ' target="_blank" rel="noopener"';
+  return `<a class="nav-link" href="${kakao}"${tgt}>카카오맵 바로 길찾기</a>
+    <a class="nav-link" href="${naver}"${tgt}>네이버지도 바로 안내</a>`;
+}
+
+// 네이버 블로그 언급량 배지: 인기(100+) · 검증(30+) · 후기(10+)
+function reviewBadge(n) {
+  const c = Number(n) || 0;
+  const num = c.toLocaleString("ko-KR");
+  if (c >= 100) return `<span class="badge hot">🔥 인기 ${num}건</span>`;
+  if (c >= 30) return `<span class="badge">✅ 검증 ${num}건</span>`;
+  if (c >= 10) return `<span class="badge soft">💬 후기 ${num}건</span>`;
+  if (c > 0) return `<span class="badge soft">블로그 ${num}건</span>`;
+  return `<span class="badge muted">블로그 0건</span>`;
+}
+
+function extTarget() {
+  return isMobileUA() ? "" : ' target="_blank" rel="noopener"';
+}
+
+function cardHtml(it, idx) {
+  const name = esc(it.name);
+  const catShort = esc(it.category_short || it.category_group || "음식점");
+  const addr = esc(it.address || it.road_address || it.jibun_address || "");
+  const phone = String(it.phone || "").trim();
+  const telDigits = phone.replace(/[^0-9+]/g, "");
+  const telLink = telDigits
+    ? `<a class="nav-link" href="tel:${telDigits}">📞 전화 ${esc(phone)}</a>`
+    : "";
+  const placeLink = it.kakao_place_url
+    ? `<a class="nav-link" href="${esc(it.kakao_place_url)}"${extTarget()}>카카오맵 장소 정보</a>`
+    : "";
+  const reviewLink = it.naver_review_url
+    ? `<a class="nav-link review" href="${esc(it.naver_review_url)}"${extTarget()}>네이버 리뷰 보기</a>`
+    : "";
+  return `<div class="item">
+    <div class="item-top">
+      <div class="item-main">
+        <div class="name"><span class="rank ${idx === 0 ? "best" : ""}">${idx + 1}</span>${name}</div>
+        <div class="meta">${catShort} · ${fmtDist(it.distance_m)}</div>
+        ${addr ? `<div class="meta addr">${addr}</div>` : ""}
+      </div>
+      <div class="side">${reviewBadge(it.blog_count)}</div>
+    </div>
+    <div class="actions">
+      ${mapLinks(it.name, it.lat, it.lng)}
+      ${reviewLink}
+      ${placeLink}
+      ${telLink}
+    </div>
+  </div>`;
+}
+
+async function runSearch() {
+  const mySeq = ++reqSeq;
+  if (API_BASE.indexOf("YOUR_WORKER_SUBDOMAIN") !== -1) {
+    countText.textContent = "서버 연결 대기";
+    listEl.innerHTML = `<div class="empty">Cloudflare 무료 서버 주소를 연결하면 실시간 주변 맛집 검색이 활성화됩니다.</div>`;
+    return;
+  }
+  countText.textContent = "주변 맛집 찾는 중...";
+  listEl.innerHTML = `<div class="empty">반경 ${fmtRadius(curRadius)} ${CAT_LABEL[curCat]} 후보를 찾고, 네이버 블로그 후기 수를 세고 있어요...</div>`;
+  try {
+    const qs = new URLSearchParams({
+      lat: curLat.toFixed(6),
+      lng: curLng.toFixed(6),
+      radius: String(curRadius),
+      cat: curCat,
+      sort: curSort,
+    });
+    const res = await fetch(`${API_BASE}/api/search?${qs.toString()}`);
+    const data = await res.json();
+    if (mySeq !== reqSeq) return; // 더 최근 요청이 있으면 이전 응답은 무시
+    if (!res.ok || !data.ok) {
+      countText.textContent = "조회 오류";
+      listEl.innerHTML = `<div class="empty">${esc((data && data.error) || "일시적으로 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")}</div>`;
+      return;
+    }
+    const items = data.items || [];
+    if (!items.length) {
+      countText.textContent = "검색 결과 0곳";
+      listEl.innerHTML = `<div class="empty">반경 ${fmtRadius(curRadius)} 이내에 ${CAT_LABEL[curCat]} 검색 결과가 없습니다.<br>반경을 넓히거나 다른 카테고리를 눌러 보세요.</div>`;
+      return;
+    }
+    const sortLabel = curSort === "distance" ? "가까운순" : "인기순(후기 많은 순)";
+    countText.textContent = `반경 ${fmtRadius(curRadius)} ${CAT_LABEL[curCat]} ${items.length}곳 · ${sortLabel}`;
+    const warn = data.naver_configured === false
+      ? `<div class="empty">네이버 검색 키가 아직 연결되지 않아 후기 순위 없이 가까운순으로 보여 드려요.</div>`
+      : "";
+    listEl.innerHTML = warn + items.map(cardHtml).join("");
+  } catch (e) {
+    if (mySeq !== reqSeq) return;
+    countText.textContent = "연결 오류";
+    listEl.innerHTML = `<div class="empty">네트워크 연결을 확인하고 다시 눌러 주세요.</div>`;
+  }
+}
+
+document.querySelectorAll(".tab").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".tab").forEach(function (b) {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
+    btn.classList.add("active");
+    btn.setAttribute("aria-selected", "true");
+    curCat = btn.dataset.cat;
+    runSearch();
+  });
+});
+
+document.querySelectorAll(".chip").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".chip").forEach(function (b) {
+      b.classList.remove("active");
+    });
+    btn.classList.add("active");
+    curRadius = parseInt(btn.dataset.radius, 10) || 1000;
+    radiusPill.textContent = "반경 " + fmtRadius(curRadius);
+    runSearch();
+  });
+});
+
+document.querySelectorAll(".sort-btn").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    document.querySelectorAll(".sort-btn").forEach(function (b) {
+      b.classList.remove("active");
+    });
+    btn.classList.add("active");
+    curSort = btn.dataset.sort;
+    runSearch();
+  });
+});
+
+gpsBtn.addEventListener("click", function () {
+  if (!navigator.geolocation) {
+    locLabel.textContent = "이 기기에서는 위치 정보를 지원하지 않습니다.";
+    return;
+  }
+  locLabel.textContent = "현재 위치 확인 중...";
+  navigator.geolocation.getCurrentPosition(
+    function (pos) {
+      curLat = pos.coords.latitude;
+      curLng = pos.coords.longitude;
+      locLabel.textContent = `현재 GPS 위치 (${curLat.toFixed(4)}, ${curLng.toFixed(4)}) 기준 검색`;
+      runSearch();
+    },
+    function () {
+      locLabel.textContent = "위치 권한을 허용해 주세요. 기본(이문동) 기준으로 보여 드립니다.";
+      runSearch();
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+});
+
+runSearch();
+</script>
+</body>
+</html>
